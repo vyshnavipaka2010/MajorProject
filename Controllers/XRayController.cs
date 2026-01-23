@@ -1,11 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System.Data;
+using System.Security.Claims;
 using XRayDiagnosticSystem.Data;
 using XRayDiagnosticSystem.Models;
 
 namespace XRayDiagnosticSystem.Controllers
 {
+    [Authorize]
     public class XRayController : Controller
     {
         private readonly DatabaseHelper _db;
@@ -18,16 +21,17 @@ namespace XRayDiagnosticSystem.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Upload()
+        public IActionResult Upload()
         {
-            var dt = await _db.ExecuteQueryAsync("SELECT PatientID, FullName FROM Patients");
-            ViewBag.Patients = dt.Rows;
             return View();
         }
 
         [HttpPost]
-        public async Task<IActionResult> Upload(int patientId, IFormFile xRayImage, string bodyPart)
+        public async Task<IActionResult> Upload(IFormFile xRayImage, string bodyPart)
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
             if (xRayImage != null && xRayImage.Length > 0)
             {
                 // 1. Data Integrity Validation (Filename Keywords)
@@ -37,8 +41,6 @@ namespace XRayDiagnosticSystem.Controllers
                 if (bodyPart == "Chest" && mismatches.Any(m => fileName.Contains(m)))
                 {
                     ModelState.AddModelError("", "Error: Uploaded file name does not match the selected Body Part Focus.");
-                    var dtPatients = await _db.ExecuteQueryAsync("SELECT PatientID, FullName FROM Patients");
-                    ViewBag.Patients = dtPatients.Rows;
                     return View();
                 }
 
@@ -54,7 +56,7 @@ namespace XRayDiagnosticSystem.Controllers
                 }
 
                 SqlParameter[] pars = {
-                    new SqlParameter("@PatientId", patientId),
+                    new SqlParameter("@PatientId", userId),
                     new SqlParameter("@Path", "/uploads/" + uniqueFileName),
                     new SqlParameter("@Notes", (object)DBNull.Value),
                     new SqlParameter("@BodyPart", bodyPart)

@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System.Data;
+using System.Security.Claims;
 using XRayDiagnosticSystem.Data;
 using XRayDiagnosticSystem.Helpers;
 using XRayDiagnosticSystem.Models;
 
 namespace XRayDiagnosticSystem.Controllers
 {
+    [Authorize]
     public class DiagnosisController : Controller
     {
         private readonly DatabaseHelper _db;
@@ -24,7 +27,12 @@ namespace XRayDiagnosticSystem.Controllers
 
         public async Task<IActionResult> Analyze(int xRayId)
         {
-            var dt = await _db.ExecuteQueryAsync("SELECT x.*, p.FullName as PatientName FROM XRays x JOIN Patients p ON x.PatientID = p.PatientID WHERE x.XRayID = @id", new SqlParameter[] { new SqlParameter("@id", xRayId) });
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var dt = await _db.ExecuteQueryAsync("SELECT x.*, u.FullName as PatientName FROM XRays x JOIN Users u ON x.PatientID = u.UserID WHERE x.XRayID = @id AND x.PatientID = @userId", 
+                new SqlParameter[] { 
+                    new SqlParameter("@id", xRayId),
+                    new SqlParameter("@userId", userId)
+                });
             if (dt.Rows.Count == 0) return NotFound();
 
             var row = dt.Rows[0];
@@ -46,9 +54,15 @@ namespace XRayDiagnosticSystem.Controllers
 
         public async Task<IActionResult> AutomatedAnalyze(int xRayId)
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             // 1. Get Image Path and Anatomy Metadata (BodyPart)
-            var xRayDt = await _db.ExecuteQueryAsync("SELECT ImagePath, BodyPart FROM XRays WHERE XRayID = @id", new SqlParameter[] { new SqlParameter("@id", xRayId) });
+            var xRayDt = await _db.ExecuteQueryAsync("SELECT ImagePath, BodyPart FROM XRays WHERE XRayID = @id AND PatientID = @userId", 
+                new SqlParameter[] { 
+                    new SqlParameter("@id", xRayId),
+                    new SqlParameter("@userId", userId)
+                });
             if (xRayDt == null || xRayDt.Rows.Count == 0) return NotFound();
+            
             string imgPath = xRayDt.Rows[0]["ImagePath"]?.ToString() ?? "";
             string bodyPart = xRayDt.Rows[0]["BodyPart"]?.ToString() ?? "Chest";
             string absPath = Path.Combine(_env.WebRootPath, imgPath.TrimStart('/'));
@@ -132,12 +146,15 @@ namespace XRayDiagnosticSystem.Controllers
 
         public async Task<IActionResult> Reports()
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var dt = await _db.ExecuteQueryAsync(@"
-                SELECT r.*, x.ImagePath, p.FullName as PatientName, p.Age 
+                SELECT r.*, x.ImagePath, u.FullName as PatientName, u.Age 
                 FROM Reports r 
                 JOIN XRays x ON r.XRayID = x.XRayID 
-                JOIN Patients p ON x.PatientID = p.PatientID
-                ORDER BY r.GeneratedDate DESC");
+                JOIN Users u ON x.PatientID = u.UserID
+                WHERE x.PatientID = @userId
+                ORDER BY r.GeneratedDate DESC", 
+                new SqlParameter[] { new SqlParameter("@userId", userId) });
             
             return View(dt);
         }

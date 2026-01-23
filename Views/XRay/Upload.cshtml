@@ -41,16 +41,6 @@
             <p class="text-center text-muted mb-5">Ensure clinical metadata is accurate before starting zero-click analysis.</p>
 
             <form asp-action="Upload" method="post" enctype="multipart/form-data">
-                <div class="mb-4">
-                    <label class="form-label">Patient Record</label>
-                    <select name="patientId" class="form-select p-3" required>
-                        <option value="">-- Select Patient --</option>
-                        @foreach (System.Data.DataRow patient in ViewBag.Patients)
-                        {
-                            <option value="@patient["PatientID"]">@patient["FullName"] (@patient["PatientID"])</option>
-                        }
-                    </select>
-                </div>
 
                 <div class="mb-4">
                     <label class="form-label">Body Part Focus (Mandatory)</label>

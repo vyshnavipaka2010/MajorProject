@@ -1,0 +1,71 @@
+@model XRayDiagnosticSystem.Models.User
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Register - X-Ray Diagnostics</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="col-md-4">
+        <div class="glass-card p-5 text-center shadow-lg" style="background: rgba(255,255,255,0.9);">
+            <div class="h1 fw-bold mb-4" style="background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                REGISTER
+            </div>
+            <p class="text-muted mb-5">Create a new account</p>
+            
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">@ViewBag.Error</div>
+            }
+
+            <form asp-action="Register" method="post">
+                <div class="mb-3 text-start">
+                    <label class="form-label small fw-bold">Full Name</label>
+                    <input type="text" name="FullName" class="form-control p-3 rounded-pill border-0 shadow-sm" value="@ViewBag.FullName" required />
+                </div>
+                <div class="mb-3 text-start">
+                    <label class="form-label small fw-bold">Email</label>
+                    <input type="email" name="Email" class="form-control p-3 rounded-pill border-0 shadow-sm" value="@ViewBag.Email" required />
+                </div>
+                <div class="mb-3 text-start">
+                    <label class="form-label small fw-bold">Age</label>
+                    <input type="number" name="Age" class="form-control p-3 rounded-pill border-0 shadow-sm" value="@ViewBag.Age" required />
+                </div>
+                <div class="mb-3 text-start">
+                    <label class="form-label small fw-bold">Contact Number</label>
+                    <input type="tel" name="ContactNumber" class="form-control p-3 rounded-pill border-0 shadow-sm" value="@ViewBag.ContactNumber" />
+                </div>
+                <hr class="my-4" />
+                <div class="mb-3 text-start">
+                    <label class="form-label small fw-bold">Choose Username</label>
+                    <input type="text" name="Username" class="form-control p-3 rounded-pill border-0 shadow-sm" value="@ViewBag.Username" required />
+                </div>
+                <div class="mb-4 text-start">
+                    <label class="form-label small fw-bold">Password</label>
+                    <input type="password" name="password" class="form-control p-3 rounded-pill border-0 shadow-sm" required />
+                </div>
+                <div class="d-grid mb-3">
+                    <button type="submit" class="btn btn-premium py-3 rounded-pill shadow">REGISTER</button>
+                </div>
+                <div class="text-center">
+                    <a asp-action="Login" class="text-decoration-none small">Already have an account? Login</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
